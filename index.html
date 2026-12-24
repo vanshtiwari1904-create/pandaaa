@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Panda’s Starlight Universe</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,800&family=Nunito:wght@500;800&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#0b1033;--plum:#3b1d6e;--lav:#c7b5ff;--gold:#f6dc9a;--ice:#bfe6ff;--pink:#ffb8d9}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;color:#fff;font:500 16px/1.55 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse at 70% 0,var(--plum),var(--navy) 65%) fixed var(--navy);overflow-x:hidden}
+h1,h2,h3{font-family:Fraunces,Georgia,serif;line-height:1.15;margin:.5em 0}h1{font-size:clamp(2.2rem,8vw,4.4rem);color:var(--gold);text-shadow:0 0 30px #f6dc9a66}
+canvas{position:fixed;inset:0;z-index:-1}
+header{position:sticky;top:0;z-index:5;display:flex;gap:6px;flex-wrap:wrap;align-items:center;justify-content:center;padding:8px;background:#0b1033d9}
+main{max-width:940px;margin:auto;padding:16px 16px 90px;text-align:center}
+button{font:800 .95rem Nunito,system-ui,sans-serif;border:1px solid #fff4;border-radius:30px;padding:10px 18px;margin:4px;color:#fff;background:#ffffff18;cursor:pointer;transition:transform .2s}
+button:hover{transform:translateY(-2px)}button:focus-visible{outline:3px solid var(--ice)}button:disabled{opacity:.4}
+.gold{background:linear-gradient(120deg,#fff1c4,#e5b95c);color:#2a1650;box-shadow:0 0 24px #f6dc9a77}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin:16px 0}
+.card{background:#ffffff12;border:1px solid #c7b5ff44;border-radius:18px;padding:14px;backdrop-filter:blur(8px)}
+.on{border-color:var(--gold);box-shadow:0 0 18px #f6dc9a66}
+.big{font-size:3rem}
+.planet{width:130px;height:130px;border-radius:50%;font-size:3rem;box-shadow:inset -22px -18px 30px #0008,0 0 30px var(--c);background:var(--c);animation:float 5s ease-in-out infinite}
+.map{display:flex;flex-wrap:wrap;justify-content:center;gap:24px;margin:30px 0}.map div{width:170px}
+.receipt{background:#fffaf0;color:#2a1650;max-width:420px;margin:16px auto;padding:20px;border-top:6px double #b88a2e;border-bottom:6px double #b88a2e;animation:pop .6s}
+.row{display:flex;justify-content:space-between;gap:12px;text-align:left;border-bottom:1px dotted #8886;padding:4px 0}
+.stamp{display:inline-block;border:3px solid #c0265f;color:#c0265f;padding:4px 10px;transform:rotate(-9deg);font-weight:800;margin:10px}
+.panda{width:130px;animation:float 3.5s ease-in-out infinite}
+.dance{animation:dance .5s 6}
+.lights{height:14px;background:radial-gradient(circle,var(--pink) 4px,transparent 6px) 0 0/44px 14px,radial-gradient(circle,var(--gold) 4px,transparent 6px) 22px 0/44px 14px;width:100%;animation:blink 1.6s infinite}
+.party{animation:hue 1s linear 5}
+.fly{position:fixed;z-index:8;pointer-events:none;top:-40px;font-size:1.7rem;animation:fall 3s linear forwards}
+#toast{position:fixed;z-index:10;left:50%;bottom:16px;transform:translateX(-50%);width:min(92%,430px);background:#fff;color:#2a1650;border-radius:16px;padding:12px;text-align:center;font-weight:800}
+#toast:empty{display:none}
+.star{background:none;border:0;padding:2px;margin:0;color:var(--gold);animation:blink 2s infinite}
+.sky{position:relative;height:360px;border-radius:24px;background:#05082288;overflow:hidden}.sky button,.sky svg{position:absolute}.sky svg{inset:0;width:100%;height:100%}
+.falls{background:repeating-linear-gradient(90deg,#5a2f1a,#7b4527 18px,#5a2f1a 36px);background-size:100% 200%;border-radius:20px;padding:20px;font-size:2rem}
+.bar{display:inline-block;background:#1763b8;border-radius:8px;padding:4px 14px;font:800 1rem Fraunces,serif}
+.gift{font-size:8rem;filter:drop-shadow(0 0 30px gold)}.shake{animation:dance .15s 20}
+.dim{background:#000d}
+@keyframes float{50%{transform:translateY(-12px)}}@keyframes blink{50%{opacity:.35}}
+@keyframes dance{25%{transform:rotate(-15deg) translateX(-12px)}75%{transform:rotate(15deg) translateX(12px)}}
+@keyframes pop{from{transform:scale(.3);opacity:0}}@keyframes fall{to{transform:translateY(110vh) rotate(360deg)}}@keyframes hue{to{filter:hue-rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.fly{display:none}}
+</style>
+</head>
+<body>
+<canvas id="bg"></canvas>
+<header>
+<button data-a="moon" aria-label="Moon">🌙</button><button data-a="go" data-v="map">🪐 Map</button>
+<button data-a="music" id="mbtn">🎵 Music off</button><button data-a="stars" id="sbtn">✨ Stars: normal</button>
+<button data-a="reset">↺ Replay</button><span id="prog"></span>
+</header>
+<div class="lights"></div>
+<main id="app"></main>
+<div id="toast" role="status"></div>
+<script>
+"use strict";
+const $=s=>document.querySelector(s), app=$('#app');
+const pick=a=>a[Math.random()*a.length|0], inr=n=>'₹'+n.toLocaleString('en-IN');
+const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let S, timers=[];
+const fresh=()=>({seen:new Set,cart:{},off:false,ears:[],eggs:new Set,buy:new Set,moon:0,tree:0,last:-1,found:new Set});
+const later=(f,ms)=>timers.push(setTimeout(f,ms));
+
+/* ---------- Panda mascot: moods are "happy", "sleep", "love" ---------- */
+function panda(mood='happy',cls=''){
+ const eye=x=>mood=='sleep'?`<path d="M${x-7} 62q7 6 14 0" stroke="#fff" stroke-width="3" fill="none"/>`:`<circle cx="${x}" cy="61" r="7" fill="#fff"/><circle cx="${x+1}" cy="62" r="4" fill="${mood=='love'?'#e0447f':'#123'}"/>`;
+ return `<svg class="panda ${cls}" viewBox="0 0 120 130" role="img" aria-label="Panda mascot"><g fill="#17152b"><circle cx="28" cy="30" r="15"/><circle cx="92" cy="30" r="15"/><ellipse cx="18" cy="100" rx="11" ry="19" transform="rotate(40 18 100)"/><ellipse cx="102" cy="100" rx="11" ry="19" transform="rotate(-40 102 100)"/></g><ellipse cx="60" cy="108" rx="36" ry="22" fill="#fff"/><ellipse cx="60" cy="65" rx="46" ry="40" fill="#fff"/><g fill="#17152b"><ellipse cx="42" cy="62" rx="13" ry="15"/><ellipse cx="78" cy="62" rx="13" ry="15"/><ellipse cx="60" cy="77" rx="7" ry="5"/></g>${eye(42)}${eye(78)}<path d="M50 87q10 9 20 0" stroke="#17152b" stroke-width="3" fill="none"/><path d="M32 30Q55-8 92 22L70 28Z" fill="#d93663"/><path d="M30 30q28-10 46 0" stroke="#fff" stroke-width="9" fill="none" stroke-linecap="round"/><circle cx="94" cy="23" r="8" fill="#fff"/></svg>`;
+}
+
+/* ---------- Sound (Web Audio; silently skipped if unavailable) ---------- */
+let ac,music;
+function tone(f,d=.25,v=.08,at=0){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume();const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+at;o.frequency.value=f;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)}catch(e){}}
+const chime=()=>[523,659,784,1047].forEach((f,i)=>tone(f,.35,.08,i*.09));
+function toggleMusic(){
+ if(music){clearInterval(music);music=0}else{let i=0;const n=[659,784,988,784,587,740,880,740,523,659,784,659,587,740,880,988];music=setInterval(()=>tone(n[i++%16],.8,.035),420)}
+ $('#mbtn').textContent=music?'🎵 Music on':'🎵 Music off';
+}
+
+/* ---------- Effects ---------- */
+function toast(m){$('#toast').textContent=m;clearTimeout(toast.t);toast.t=setTimeout(()=>$('#toast').textContent='',4500);tone(880,.15)}
+function rain(e,n=24){if(calm)return;for(let i=0;i<n;i++){const s=document.createElement('span');s.className='fly';s.textContent=pick([...e]);s.style.left=Math.random()*95+'vw';s.style.animationDelay=Math.random()+'s';document.body.append(s);setTimeout(()=>s.remove(),4200)}}
+const cv=$('#bg'),cx=cv.getContext&&cv.getContext('2d');let many=1,sky=[];
+function seed(){cv.width=innerWidth;cv.height=innerHeight;sky=Array.from({length:130*many},()=>[Math.random()*cv.width,Math.random()*cv.height,Math.random()*1.8,Math.random()*6])}
+function draw(t){if(!cx)return;cx.clearRect(0,0,cv.width,cv.height);sky.forEach(([x,y,r,p],i)=>{cx.globalAlpha=calm?.7:.5+.5*Math.sin(t/600+p);cx.fillStyle=i%9?'#fff':'#f6dc9a';cx.beginPath();cx.arc(x,i%4||calm?y:(y+t/50)%cv.height,r,0,7);cx.fill()});
+ const m=t%7000;if(!calm&&m<700){cx.globalAlpha=1-m/700;cx.strokeStyle='#bfe6ff';cx.beginPath();cx.moveTo(m,m/2+50);cx.lineTo(m-90,m/2+5);cx.stroke()}
+ if(!calm)requestAnimationFrame(draw)}
+addEventListener('resize',()=>{seed();if(calm)draw(0)});seed();draw(0);
+
+/* ---------- Data ---------- */
+const PLANETS=[['stars','✨','Star Collection','#7c6cf0'],['shop','🛍️','Shopping Empire','#d9619f'],['ears','💎','Bling Studio','#3f9fc4'],['choc','🍫','Chocolate Vault','#8b5030'],['money','💸','Finance Dept.','#3c9a74']];
+const STARMSG=['Panda has officially been recognised as a rare celestial species.','Star collection status: Unlimited.','May your days shine brighter than this galaxy.','Official Panda rating: 100/10.','Breaking news: Panda spotted being iconic again.','Some people collect memories. Panda collects stars.','Your happiness deserves its own constellation.'];
+const PROD=[['🎫','Unlimited Shopping Pass',99999,'Fashion boutique'],['✨','Premium Star Earrings',24999,'Jewellery store'],['👗','Luxury Christmas Outfit',45999,'Fashion boutique'],['💄','Emergency Confidence Kit',7999,'Beauty lounge'],['🔒','Invisible Bank Balance Protector',15999,'Accessories store'],['🚪','Just One More Store Membership',12999,'Accessories store'],['👑','Panda VIP Crown',150000,'VIP lounge display'],['⚡','Unlimited Shopping Energy Subscription',9999,'Beauty lounge']];
+const EARS=[['⭐','Tiny star studs'],['🌙','Crescent moons'],['⚪','Silver hoops'],['🟡','Gold hoops'],['💧','Crystal drops'],['🦋','Butterfly studs'],['💗','Heart earrings'],['🔘','Everyday studs'],['🐼','Panda earrings']];
+const WISH=[['💻','Moon-glow laptop',180000],['📱','Stardust phone',150000],['👜','Designer handbag',250000],['💎','Diamond studs',300000],['✈️','Snow holiday',350000],['📷','Galaxy camera',120000],['👟','Cloud sneakers',40000],['🛋️','Panda nap throne',90000],['🌸','Signature perfume',25000]];
+const AWARDS=['CEO of Window Shopping','Chief Star Collector','Head of Chocolate Affairs','Minister of Unlimited Shopping','Director of Bounty Reserves','Supreme Commander of Kinder Joy','Lifetime Achievement Award for Excellent Taste in Imaginary Luxury'];
+const MOODS=['Professional napper 😴','Shopping enthusiast 🛍️','Chocolate inspector 🔍','Star collector 🌟','Financially irresponsible 💳','Main character energy 💅','Currently unavailable. Eating imaginary Bounty 🥥'];
+const CHAOS=['Panda breaks into a dance!','A Bounty bar falls from the sky!','FLASH SALE! Five seconds only! 5…4…3…2…1… gone.','Santa asks Panda for financial assistance.','A wild Kinder Joy egg appears!','BANK ALERT: ₹0.00 debited. Balance still shy.','Main character mode activated. Cue wind machine.','A shooting star says: “Drink some water, superstar.”','PANDA HAS TAKEN OVER THE GALAXY.','Order dispatched: one (1) imaginary chandelier.','Royal announcement: Her Fluffiness demands snacks!','Panda suddenly falls asleep. Zzz.','A luxury cart rolls past with no driver.','CHOCOLATE EMERGENCY declared. Remain calm.','Saturn offers Panda one of its rings.','An alien requests your autograph.','The moon has filed a complaint: you’re outshining it.','Reindeer union demands Bounty as overtime pay.','Snow forecast: 90% sparkle.','A snowman asks where you got your earrings.','Sponsor found checking sofa cushions for coins.','NASA reports unusual levels of cuteness.','Your invisible limousine has arrived. Probably.','Elves have voted you Head of Gift Inspection.','Gravity paused briefly. Hold your snacks.','Jupiter is jealous of your glow-up playlist.'];
+const CHAOSFX=['🐼','🍫','🏷️','🎅','🥚','🔔','💅','🌠','🌌','📦','👑','💤','🛒','🚨','🪐','👽','🌙','🦌','❄️','⛄','🪙','🔭','🚗','🧝','🍪','🎧'];
+
+/* ---------- Views ---------- */
+const sec=(t,sub,body)=>`<h2>${t}</h2><p>${sub}</p>${body}`;
+const grid=a=>`<div class="grid">${a.join('')}</div>`;
+const btn=(a,t,v='',c='')=>`<button class="${c}" data-a="${a}" data-v="${v}">${t}</button>`;
+const V={
+intro:()=>`${panda('sleep')}<div class="big">🌙</div><h1>Panda’s Starlight Universe</h1><p>A little universe made just for you, Panda.</p><div id="hello"></div>`,
+map:()=>`${panda()}<h2>Welcome to Panda’s universe</h2><p id="guide">Pick a planet. I’ll fly the ship.</p><div class="map">${PLANETS.map(([k,i,n,c],j)=>`<div><button class="planet" style="--c:${c};animation-delay:-${j}s" data-a="fly" data-v="${k}" aria-label="${n}">${i}</button><h3>${n}${S.seen.has(k)?' ✓':''}</h3></div>`).join('')}</div>
+${btn('go','🏠 Panda Club','club')}${btn('go','💰 ₹10 Lakh Challenge','ten')}${btn('go','🎲 Chaos Generator','chaos')}${btn('go','🎁 Grand Finale','finale','gold')}
+<p>${btn('santa','🎅')}${btn('tree','🎄')}${btn('free','FREE MONEY')}${btn('egg','💤','nap')}${btn('egg','<span class="bar">bounty</span>','bar')}</p>`,
+stars:()=>{let h='';for(let i=0;i<110;i++)h+=`<button class="star" data-a="star" style="left:${Math.random()*94}%;top:${Math.random()*91}%;animation-delay:-${Math.random()*2}s;font-size:${10+Math.random()*14}px">✦</button>`;
+ for(let i=0;i<200;i++)h+=`<span style="position:absolute;pointer-events:none;left:${Math.random()*99}%;top:${Math.random()*99}%;width:2px;height:2px;background:#fff8"></span>`;
+ return sec('Panda’s star collection','Tap any star. One shy shooting star is hiding a secret.',`<div class="sky" id="sky">${h}${btn('egg','☄️','comet','star')}</div>${btn('constel','Create Panda’s constellation','','gold')}<div id="out"></div>`)},
+shop:()=>sec('Panda’s luxury shopping empire','Five floors of extremely expensive nothing. Coupon rumour: PANDA100',grid(PROD.map(([i,n,p,s],k)=>`<div class="card"><small>${s}</small><div class="big">${i}</div><b>${n}</b><br>${inr(p)}<br>${btn('add','Add to cart',k)}</div>`))+`<p>${btn('egg','🛍️','bag')} 🛍️ 🛍️</p><div id="cart" class="card"></div><div id="out"></div>`),
+ears:()=>sec('Design your dream ear bling','Tap pieces to add or remove them from your board.',grid(EARS.map(([i,n],k)=>`<button class="card ${S.ears.includes(k)?'on':''}" data-a="ear" data-v="${k}"><span class="big">${i}</span><br>${n}</button>`))+`<div class="card"><h3>Your showcase</h3><div class="big">${S.ears.map(k=>EARS[k][0]).join(' ')||'Waiting for sparkle'}</div>${S.ears.length?'<p>Your taste has been approved by the International Committee of Looking Expensive.</p>':''}${btn('save','Save design','','gold')}${btn('clear','Reset design')}</div><p><small>Disclaimer: This website does not perform actual piercings. Please do not attempt to pierce your ears using your laptop.</small></p>`),
+choc:()=>sec('Top secret: Panda’s chocolate reserve','Only authorised pandas may enter.',`<div class="big">🔐🐼</div>${btn('go','Bounty Paradise','bounty','gold')}${btn('go','Kinder Joy Hunt','kinder','gold')}`),
+bounty:()=>sec('Bounty Paradise','Where coconuts retire in luxury.',`<div class="falls">🌴 🥥 🌴<br>${panda('love')}<br><span class="bar">bounty</span> <span class="bar">bounty</span><br><span id="chest">🧰</span></div>${btn('chest','Unlock Panda’s Bounty treasure','','gold')}<div id="out"></div>`),
+kinder:()=>sec('Kinder Joy treasure hunt',`Three eggs are hiding in this candy land. Found: <b id="n">${S.eggs.size}</b>/3`,`<div class="sky" style="background:linear-gradient(#ff9fcf66,#ffc65c66)">${[['🍭',8,12],['🎈',70,8],['🍬',42,30],['🎁',10,66],['🌈',68,58],['🍩',42,72]].map(([e,x,y])=>`<span class="big" style="position:absolute;left:${x}%;top:${y}%">${e}</span>`).join('')}${[[13,20],[76,62],[46,37]].map(([x,y],k)=>`<button data-a="kegg" data-v="${k}" aria-label="Hidden egg" style="left:${x}%;top:${y}%;font-size:1.2rem;${S.eggs.has(k)?'':'opacity:.65;'}">${S.eggs.has(k)?['🚂','🦄','🤖'][k]:'🥚'}</button>`).join('')}</div><div id="out">${S.eggs.size==3?ultimate():''}</div>`),
+money:()=>sec('Panda Christmas Sponsorship Department','A serious institution with no money.',grid([['Shopping budget','₹0'],['Chocolate budget','Emotionally approved'],['Bounty reserves','Unlimited (virtual)'],['Kinder Joy reserves','3 imaginary eggs'],['Star acquisition budget','Infinite'],['Bank balance','Classified'],['Financial stability','Loading since birth'],['Sponsor','One extremely broke friend']].map(([a,b])=>`<div class="card" style="animation:pop .8s">${a}<h3>${b}</h3></div>`))+btn('report','Generate Panda’s official financial report','','gold')+'<div id="out"></div>'),
+club:()=>sec('Welcome to the exclusive Panda Club','Members: you. Bouncer: also a panda.',`<div style="border-radius:45% 45% 20px 20px;border:4px solid #fff;padding:26px 10px;background:#ffffff10"><div id="dancer">${panda()}</div><h3 id="mood">Lounge is open 🛋️ Dance floor is sticky.</h3>${btn('dance','Make Panda dance','','gold')}${btn('mood','Panda mood check')}</div><h3>Secret message board</h3><div class="card">📌 “Whoever ate the last imaginary Bounty, confess.”<br>📌 “Nap meeting moved to nap time.”<br>${btn('egg','Peel the sticker','cert')}</div><h3>The official Panda Awards 2026</h3>${grid(AWARDS.map((a,k)=>`<div class="card on" style="animation:pop .7s ${k*.15}s backwards"><div class="big">🏅</div><small>Certificate awarded to Panda</small><h3>${a}</h3></div>`))}`),
+ten:()=>{const spent=[...S.buy].reduce((t,k)=>t+WISH[k][2],0);return sec('The ₹10 lakh Panda shopping challenge','Choose exactly five things. Spend like the money is fictional.',`<h3>Balance: ${inr(1000000-spent)} · ${S.buy.size}/5 chosen</h3>`+grid(WISH.map(([i,n,p],k)=>`<button class="card ${S.buy.has(k)?'on':''}" data-a="wish" data-v="${k}"><span class="big">${i}</span><br>${n}<br>${inr(p)}</button>`))+`<button class="gold" data-a="spend" ${S.buy.size<5?'disabled':''}>Checkout dramatically</button><div id="out"></div>`)},
+chaos:()=>sec('The random chaos generator','Press responsibly. Or don’t.',`<div id="dancer">${panda()}</div><button class="gold" style="font-size:1.3rem;padding:28px" data-a="chaos">Press for unnecessary Panda chaos</button><h2 id="out" aria-live="polite"></h2>`),
+finale:()=>`<div id="stage"><div class="gift" id="gift">🎁</div><p>Panda, you’ve conquered the shopping mall, collected stars, raided the chocolate vault and officially bankrupted your sponsor.</p><p>But there’s one final surprise.</p>${btn('gift','Unlock Panda’s ultimate gift 🎁','','gold')}</div><div id="out"></div>`,
+vip:()=>sec('The secret VIP lounge','You clicked the moon five times. Very VIP behaviour.',`${panda('love')}<div class="card on">🥂 Imaginary sparkling juice, a velvet sofa and a personal shopper who only says “Yes, gorgeous choice.”</div>`)
+};
+function go(v){
+ timers.forEach(clearTimeout);timers=[];document.body.classList.remove('dim');
+ if(PLANETS.some(p=>p[0]==v))S.seen.add(v);if(v=='bounty'||v=='kinder')S.seen.add('choc');
+ app.innerHTML=V[v]();if(v=='shop')cart();scrollTo(0,0);
+ $('#prog').textContent=`Planets ${S.seen.size}/5 · Secrets ${S.found.size}/9`;
+}
+function intro(){go('intro');['RIDDHIIII!!','OR SHOULD I SAY… PANDAAAAA 🐼','Your very own Christmas universe is ready.','Warning: Contains excessive shopping, suspicious quantities of chocolate, astronomical levels of cuteness and a financially unstable sponsor.'].forEach((m,i)=>later(()=>{if(!i)$('.panda').outerHTML=panda('happy','dance');$('#hello').insertAdjacentHTML('beforeend',i<2?`<h2>${m}</h2>`:`<p>${m}</p>`)},900+i*900));
+ later(()=>$('#hello').insertAdjacentHTML('beforeend',btn('enter','Enter Panda’s universe ✨','','gold')),4300)}
+function find(k,msg){S.found.add(k);toast(msg);$('#prog').textContent=`Planets ${S.seen.size}/5 · Secrets ${S.found.size}/9`}
+function cart(){
+ const rows=Object.entries(S.cart),sub=rows.reduce((t,[k,q])=>t+PROD[k][2]*q,0);
+ $('#cart').innerHTML=`<h3>Your shopping bag</h3>${rows.map(([k,q])=>`<div class="row"><span>${PROD[k][1]}</span><span>${btn('qty','−',k+',-1')}${q}${btn('qty','+',k+',1')}${btn('qty','Remove',k+',0')}<br>${inr(PROD[k][2]*q)}</span></div>`).join('')||'<p>Empty. Suspicious behaviour.</p>'}<p>Subtotal ${inr(sub)}<br>Discount −${inr(S.off?sub:0)}<br><b>Total ${inr(S.off?0:sub)}</b></p><input id="code" placeholder="Coupon code" aria-label="Coupon code" style="padding:10px;border-radius:20px;border:0">${btn('coupon','Apply coupon')}${btn('checkout','Checkout','','gold')}`;
+}
+const receipt=(title,lines,total,foot)=>`<div class="receipt"><h3>${title}</h3>${lines.map(([a,b])=>`<div class="row"><span>${a}</span><b>${b}</b></div>`).join('')}<h3>TOTAL: ${total}</h3>${foot}</div>`;
+const ultimate=()=>`<div class="gift" style="animation:pop 1s">🥚</div><h2>ULTIMATE PANDA KINDER JOY UNLOCKED</h2>${panda('love','dance')}<p>Chocolate + surprise toy = one of humanity’s greatest inventions.</p>`;
+function gift(){
+ const o=$('#out'),g=$('#gift');document.body.classList.add('dim');$('[data-a=gift]').disabled=true;g.classList.add('shake');rain('🌠',3);
+ [3,2,1].forEach((n,i)=>later(()=>{o.innerHTML=`<h1>${n}</h1>`;tone(400+i*150,.3)},i*800));
+ later(()=>{document.body.classList.remove('dim');g.textContent='🎊';chime();rain('✨🎉⭐',60);o.innerHTML='<h2>Ultimate Panda Survival Kit 🐼</h2><div class="grid" id="kit"></div>'},2500);
+ ['🍫 A lifetime supply of imaginary Bounty','🥚 Three premium Kinder Joy surprises','🛍️ Unlimited shopping pass','🌌 A personal constellation named PANDA','💎 A luxury digital ear jewellery collection','⭐ A lifetime supply of stars','🐼 Exclusive Panda Club membership','💛 Unlimited happiness'].forEach((t,i)=>later(()=>{$('#kit').insertAdjacentHTML('beforeend',`<div class="card on" style="animation:pop .6s">${t}</div>`);tone(600+i*60)},3000+i*700));
+ later(()=>o.insertAdjacentHTML('beforeend',`<div class="receipt"><h3>The official Panda VIP certificate</h3><p>Recipient: <b>Riddhi aka Panda</b><br>Membership: Lifetime<br>Benefits: Unlimited imaginary luxury<br>Financial sponsor: Broke<br>Validity: Forever</p><span class="stamp">CERTIFIED ICONIC</span></div><h2>Jokes apart, Merry Christmas, Panda! 🎄🐼✨</h2><p>Hope this little universe made you smile.<br>May your days be full of beautiful surprises, amazing shopping finds, delicious chocolates, sparkling moments and lots of happiness.<br><b>Stay iconic. Stay chaotic. Never stop collecting stars.</b></p>${panda('happy','dance')}<p>👋 Bye for now!</p>${btn('reset','Replay the universe','','gold')}`),9000);
+}
+
+/* ---------- Actions ---------- */
+const A={
+enter:()=>{chime();rain('🌠✨',20);$('.panda').classList.add('dance');later(()=>go('map'),900)},
+go:v=>go(v),
+fly:v=>{chime();$('#guide').innerHTML='<span class="big">🚀🐼</span> Flying…';later(()=>go(v),calm?0:800)},
+music:toggleMusic,
+stars:()=>{many=many==1?3:1;seed();if(calm)draw(0);$('#sbtn').textContent='✨ Stars: '+(many==1?'normal':'intense')},
+reset:()=>{S=fresh();intro()},
+moon:()=>{if(++S.moon%5)toast(`The moon noticed. ${5-S.moon%5} more…`);else{go('vip');find('vip','VIP lounge unlocked!')}},
+santa:()=>find('santa','🎅 “Madam Panda, please stop shopping. I am also broke.”'),
+tree:()=>{if(++S.tree%4)toast('The tree is charging… tap again.');else{document.body.classList.add('party');later(()=>document.body.classList.remove('party'),5000);rain('✨🎄💡',50);chime();find('tree','SPECTACULAR LIGHT SHOW!')}},
+free:()=>find('free','You really thought? 😭'),
+egg:v=>find(v,{nap:'🤫 You found the sleeping panda. Five more minutes, please.',bar:'You found a stray Bounty drifting in the galaxy!',bag:'🥚 A bonus Kinder Joy was hiding behind the bag!',comet:'☄️ Secret: the universe has plenty of stars, but only one Panda.',cert:'📜 Hidden Panda VIP certificate found: skips all imaginary queues.'}[v]),
+star:()=>toast(pick(STARMSG)),
+constel:()=>{const p=[[25,30],[35,15],[50,28],[65,15],[75,30],[68,65],[50,82],[32,65],[25,30]];$('#sky').insertAdjacentHTML('beforeend',`<svg viewBox="0 0 100 100" preserveAspectRatio="none" style="pointer-events:none"><polyline points="${p.join(' ')}" fill="none" stroke="#f6dc9a" stroke-width=".7" pathLength="1" stroke-dasharray="1"><animate attributeName="stroke-dashoffset" from="1" to="0" dur="2.5s"/></polyline>${p.map(([x,y])=>`<circle cx="${x}" cy="${y}" r="1.3" fill="#fff"/>`).join('')}</svg>`);$('#out').innerHTML='<div class="receipt"><h3>THE PANDA CONSTELLATION</h3><p>Rare cosmic discovery. Extremely cute. Slightly unpredictable. Impossible to replace.</p><span class="stamp">DISCOVERED 2026</span></div>';chime()},
+add:v=>{S.cart[v]=(S.cart[v]||0)+1;cart();toast(PROD[v][1]+' hopped into your bag 🛍️')},
+qty:v=>{const[k,d]=v.split(',').map(Number);S.cart[k]+=d;if(!d||S.cart[k]<1)delete S.cart[k];cart()},
+coupon:()=>{const ok=$('#code').value.trim().toUpperCase()=='PANDA100';S.off=ok;cart();toast(ok?'PANDA100 applied: 100% off imaginary purchases!':'That code is not real. Unlike… no, nothing here is real. Try PANDA100.')},
+checkout:()=>{const r=Object.entries(S.cart);if(!r.length)return toast('Add something first. Your bag is lonely.');const sub=r.reduce((t,[k,q])=>t+PROD[k][2]*q,0);
+ $('#out').innerHTML='<h2>CONGRATULATIONS, PANDA!</h2><p>Your shopping spree has been successfully approved.<br>Unfortunately, your sponsor has been identified as a broke friend.<br>Your cart is financially impossible but spiritually supported.</p>'+receipt('Maison Panda',r.map(([k,q])=>[`${PROD[k][1]} × ${q}`,inr(PROD[k][2]*q)]).concat(S.off?[['PANDA100','−'+inr(sub)]]:[]),inr(S.off?0:sub),S.off?'<p>Paid in full with vibes.</p>':'<p>Payment pending. Sponsor has fainted. (Try PANDA100.)</p>');rain('🛍️✨');chime()},
+ear:v=>{v=+v;S.ears=S.ears.includes(v)?S.ears.filter(x=>x!=v):[...S.ears,v];const y=scrollY;go('ears');scrollTo(0,y);tone(1200,.15)},
+save:()=>{try{localStorage.setItem('pandaEars',JSON.stringify(S.ears));toast('Design saved on this device 💎')}catch(e){toast('Saving is blocked here, but your board stays while the page is open.')}},
+clear:()=>{S.ears=[];try{localStorage.removeItem('pandaEars')}catch(e){}go('ears')},
+chest:()=>{$('#chest').textContent='💰🍫';rain('🍫🥥🎉',45);chime();$('#out').innerHTML='<h2>CONGRATULATIONS PANDA!</h2><p>You have unlocked an unlimited imaginary Bounty supply.<br>Physical delivery pending due to sponsor bankruptcy.</p>'},
+kegg:v=>{v=+v;if(S.eggs.has(v))return toast('This egg has already spilled its secrets.');S.eggs.add(v);const b=$(`[data-a=kegg][data-v="${v}"]`);b.textContent=['🚂','🦄','🤖'][v];b.style.opacity=1;b.classList.add('dance');$('#n').textContent=S.eggs.size;chime();toast(['Tiny train! Next stop: snacks.','Tiny unicorn! It refuses to share the spotlight.','Tiny robot! It computed your sponsor’s savings: error.'][v]);if(S.eggs.size==3){$('#out').innerHTML=ultimate();rain('🥚🎉')}},
+report:()=>{$('#out').innerHTML=receipt('The official Panda Christmas financial statement',[['Luxury shopping','FREE'],['Star collection','FREE'],['Ear bling','FREE'],['Bounty chocolate','₹0'],['Kinder Joy treasure','₹0'],['Unlimited imaginary shopping','₹0'],['Friendship tax','Waived']],'₹0.00','<p>Financial condition: <b>CRITICAL</b><br>Official status: <b>BROKE BUT GENEROUS</b></p><span class="stamp">Department of Gareebi™</span><p><i>Signed: A. Very Brokefriend</i></p><p>⚠️ The sponsor applied for a loan. The bank laughed.<br>⚠️ Panda’s shopping budget has exceeded the sponsor’s entire net worth.<br>⚠️ Payment accepted in the form of one smile.<br>⚠️ Please do not contact the finance department. It is currently crying.<br>⚠️ All purchases have been approved spiritually.</p>');chime()},
+dance:()=>{const p=$('#dancer .panda');p.classList.remove('dance');void p.getBoundingClientRect();p.classList.add('dance');rain('🎶🪩',15);chime()},
+mood:()=>{$('#mood').textContent='Mood: '+pick(MOODS);tone(700)},
+wish:v=>{v=+v;const spent=[...S.buy].reduce((t,k)=>t+WISH[k][2],0);if(S.buy.has(v))S.buy.delete(v);else if(S.buy.size>=5)return toast('Five is the limit. Remove one first.');else if(spent+WISH[v][2]>1e6)return toast('Even imaginary money has limits. Swap something out.');else S.buy.add(v);const y=scrollY;go('ten');scrollTo(0,y)},
+spend:()=>{if(S.buy.size!=5)return;const l=[...S.buy].map(k=>[WISH[k][1],WISH[k][2]]),left=1e6-l.reduce((t,x)=>t+x[1],0);$('#out').innerHTML='<h2 style="animation:blink .5s 4">Processing… 💳</h2>';later(()=>{if(left)l.push(['Mystery gift-wrapping fee (ate the change)',left]);$('#out').innerHTML='<h2>CONGRATULATIONS PANDA!</h2><p>You successfully spent ₹10,00,000 in record time.<br>Unfortunately, this was a simulation.<br>Your sponsor is still broke.</p>'+receipt('Galaxy mega receipt',l.map(([a,b])=>[a,inr(b)]),'₹10,00,000','<span class="stamp">NOT REAL MONEY</span>');rain('💸🛍️');chime()},1800)},
+chaos:()=>{let i;do i=Math.random()*CHAOS.length|0;while(i==S.last);S.last=i;$('#out').textContent=CHAOS[i];rain(CHAOSFX[i],i==1||i==8?35:12);tone(300+i*30,.3);const p=$('#dancer');p.innerHTML=panda(i==11?'sleep':i==6?'love':'happy',i==0?'dance':'')},
+gift
+};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&A[b.dataset.a])A[b.dataset.a](b.dataset.v)});
+S=fresh();try{const e=JSON.parse(localStorage.getItem('pandaEars'));if(Array.isArray(e))S.ears=e.filter(k=>EARS[k])}catch(e){}
+intro();
+</script>
+</body>
+</html>
